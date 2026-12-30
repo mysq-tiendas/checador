@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Checador</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<style>
+:root{--tinta:#12302a;--verde:#17694a;--suave:#dfeee6;--fondo:#f5f8f5;--rojo:#a3271b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:18px/1.4 system-ui,sans-serif}
+main{max-width:460px;min-height:100vh;margin:auto;padding:24px 20px;display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center}
+header{font-weight:600}
+h1{font-size:30px;line-height:1.15;margin:0}
+p{margin:0}
+#reloj{font-size:76px;font-weight:700;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:600;min-height:58px;padding:12px 18px;border-radius:14px;border:2px solid var(--verde);background:#fff;color:var(--verde);width:100%}
+button.pri{background:var(--verde);color:#fff;font-size:21px;min-height:76px}
+button.liga{border:0;background:none;min-height:46px;text-decoration:underline}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid #e09b1a;outline-offset:2px}
+input[type=text],input[type=password]{font:inherit;font-size:30px;letter-spacing:6px;text-align:center;padding:12px;border:2px solid var(--verde);border-radius:14px;width:100%}
+label.acepto{display:flex;gap:12px;align-items:flex-start}
+label.acepto input{width:26px;height:26px;flex:none}
+video{width:100%;aspect-ratio:3/4;max-height:58vh;object-fit:cover;border-radius:20px;background:#12302a;transform:scaleX(-1)}
+#guia{font-size:24px;font-weight:600;text-align:center;min-height:2.6em}
+.aviso{background:var(--suave);padding:14px;border-radius:14px;font-size:16px;max-height:44vh;overflow:auto}
+#error{color:var(--rojo);font-weight:600}
+#lista{margin:0;padding:0;list-style:none;overflow:auto;max-height:60vh}
+#lista li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #c5d8cd;font-size:16px}
+</style></head><body><main>
+<header id="sucursal">Conectando…</header>
+<p id="error" role="alert"></p>
+
+<section id="inicio" hidden>
+  <div id="reloj"></div><p id="fecha"></p>
+  <button class="pri" id="bRostro">Checar con mi rostro</button>
+  <button id="bPin">Usar mi PIN</button>
+  <button class="liga" id="bAlta">Registrar mi rostro</button>
+</section>
+
+<section id="camara" hidden>
+  <video id="video" autoplay muted playsinline></video>
+  <p id="guia" role="status"></p>
+  <button data-inicio>Cancelar</button>
+</section>
+
+<section id="pin" hidden>
+  <h1>Escribe tu PIN</h1>
+  <input id="iPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
+  <button class="pri" id="okPin">Continuar</button><button data-inicio>Cancelar</button>
+</section>
+
+<section id="acciones" hidden>
+  <h1 id="hola"></h1><p>¿Qué vas a checar?</p>
+  <div id="botones" style="display:grid;gap:12px"></div>
+  <button class="liga" id="bMis">Ver mis registros</button>
+  <button data-inicio>No soy yo / Cancelar</button>
+</section>
+
+<section id="mis" hidden><h1>Mis registros</h1><ul id="lista"></ul>
+  <p style="font-size:16px">¿Algo está mal? Avisa a tu encargado dentro de los siguientes 15 días.</p>
+  <button data-inicio>Cerrar</button></section>
+
+<section id="listo" hidden><h1 id="listoTxt"></h1><p id="listoSub"></p><button data-inicio>Terminar</button></section>
+
+<section id="alta" hidden>
+  <h1>Registrar mi rostro</h1>
+  <p>Escribe el código de 6 números que te dio el administrador.</p>
+  <input id="iCodigo" type="text" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Código de alta">
+  <button class="pri" id="okCodigo">Continuar</button><button data-inicio>Cancelar</button>
+</section>
+
+<section id="permiso" hidden>
+  <h1 id="altaNombre"></h1>
+  <div class="aviso"><b>Aviso de privacidad simplificado</b><br>
+    <b>Responsable:</b> <span id="aEmpresa"></span>, con domicilio en <span id="aDomicilio"></span>.<br>
+    <b>Datos:</b> nombre, CURP, puesto, sucursal, horarios, PIN y las medidas de tu rostro. Las medidas del rostro son <b>datos personales sensibles</b>.
+    No se guardan fotos ni video.<br>
+    <b>Para qué:</b> tu rostro se usa solo para identificarte al checar y requiere tu consentimiento. Los demás datos se usan para registrar tu jornada.<br>
+    <b>Tú decides:</b> puedes no aceptar y checar solo con PIN, o pedir después que se borre tu rostro, en <span id="aContacto"></span>.<br>
+    El aviso completo está impreso en tu sucursal.</div>
+  <label class="acepto"><input type="checkbox" id="acepto"><span>Leí el aviso y acepto que se use mi rostro para checar.</span></label>
+  <p>Elige un PIN de 4 números, por si la cámara falla:</p>
+  <input id="iNuevoPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN nuevo">
+  <button class="pri" id="okPermiso">Tomar mi rostro</button>
+  <button id="soloPin">No acepto: usar solo mi PIN</button><button data-inicio>Cancelar</button>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" integrity="sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA" crossorigin="anonymous"></script>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxiNssgVX9-1mAOd41ZoDUpWL4GMaG25E-1f3Q1pumi-erlsd9w3AdU2GP-GlnGuv_2TQ/exec';
+// La clave va después del #, que el navegador nunca envía al sitio que aloja esta página.
+var CLAVE = (location.hash.match(/^#s=([0-9a-f]{32})$/) || [])[1] || '', AVISO_LISTO = false;
+try { if (CLAVE) localStorage.setItem('clave', CLAVE); else CLAVE = localStorage.getItem('clave') || ''; } catch (e) {}
+var MODELOS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+var $ = function (i) { return document.getElementById(i); };
+var turno = 0, permiso = null, codigo = '', flujo = null, regreso = null;
+
+async function pedir(fn, args) {
+  var corte = new AbortController(), t = setTimeout(function () { corte.abort(); }, 30000);
+  // Sin encabezados propios: así el navegador no hace una consulta previa que Google no contesta.
+  try { return await (await fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), signal: corte.signal })).json(); }
+  finally { clearTimeout(t); }
+}
+async function servidor(fn) {
+  var args = [].slice.call(arguments, 1), r;
+  // Google falla de vez en cuando: se reintenta una vez, salvo lo que guarda datos, para no duplicar.
+  var guarda = fn === 'registrar' || fn === 'guardarAlta';
+  try {
+    try { r = await pedir(fn, args); }
+    catch (e) { if (guarda) throw e; await new Promise(function (s) { setTimeout(s, 800); }); r = await pedir(fn, args); }
+  } catch (e) {
+    throw new Error(fn === 'registrar' ? 'Se cortó la conexión. Entra a "Ver mis registros" para saber si tu checada quedó.' : 'No hay conexión. Revisa el internet e intenta de nuevo.');
+  }
+  if (!r.ok) throw new Error(r.error);
+  return r.valor;
+}
+async function conectar() {
+  try {
+    if (!CLAVE) throw new Error('Liga no válida. Pide la liga correcta al administrador.');
+    var d = await servidor('datosPantalla', CLAVE);
+    $('sucursal').textContent = d.sucursal; AVISO_LISTO = d.avisoListo;
+    $('aEmpresa').textContent = d.empresa; $('aDomicilio').textContent = d.domicilio; $('aContacto').textContent = d.contacto;
+    ver('inicio');
+  } catch (e) {
+    $('sucursal').textContent = 'Checador'; $('error').textContent = e.message;
+    if (CLAVE) setTimeout(conectar, 10000);
+  }
+}
+window.addEventListener('hashchange', function () { location.reload(); });
+function ver(id) {
+  document.querySelectorAll('section').forEach(function (s) { s.hidden = s.id !== id; });
+  $('error').textContent = '';
+  clearTimeout(regreso);
+  // El teléfono es compartido: si alguien se va, la pantalla vuelve sola al inicio.
+  if (id !== 'inicio') regreso = setTimeout(inicio, id === 'listo' ? 5000 : id === 'permiso' ? 180000 : 60000);
+}
+function inicio() {
+  turno++; permiso = null; codigo = '';
+  ['iPin', 'iCodigo', 'iNuevoPin'].forEach(function (i) { $(i).value = ''; });
+  $('acepto').checked = false; $('lista').textContent = '';
+  if (flujo) { flujo.getTracks().forEach(function (t) { t.stop(); }); flujo = null; }
+  ver('inicio');
+}
+function fallo(e) { inicio(); $('error').textContent = (e && e.message) || 'Algo falló. Intenta de nuevo.'; }
+function apagarCamara() { if (flujo) { flujo.getTracks().forEach(function (t) { t.stop(); }); flujo = null; } }
+
+setInterval(tic, 1000); tic();
+function tic() {
+  var d = new Date();
+  $('reloj').textContent = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+  $('fecha').textContent = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+var modelos;
+function cargarModelos() {
+  if (!window.faceapi) return Promise.reject(new Error('No cargó el lector de rostro. Revisa el internet o usa tu PIN.'));
+  modelos = modelos || Promise.all(['tinyFaceDetector', 'faceLandmark68Net', 'faceRecognitionNet'].map(function (n) {
+    return faceapi.nets[n].loadFromUri(MODELOS);
+  })).catch(function () { modelos = null; throw new Error('No cargó el lector de rostro. Revisa el internet o usa tu PIN.'); });
+  return modelos;
+}
+cargarModelos().catch(function () {});
+
+async function abrirCamara(mio) {
+  $('guia').textContent = 'Preparando la cámara…';
+  ver('camara');
+  await cargarModelos();
+  var f;
+  try { f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } }, audio: false }); }
+  catch (e) { throw new Error('No hay permiso para usar la cámara. Actívalo en el navegador o usa tu PIN.'); }
+  if (mio !== turno) { f.getTracks().forEach(function (t) { t.stop(); }); return; }
+  flujo = f; $('video').srcObject = f;
+  await $('video').play();
+}
+
+/** Lee un cuadro. giro: 0.5 = de frente; cerca de 0 o 1 = cabeza girada. */
+async function leer(fuente) {
+  var caras = await faceapi.detectAllFaces(fuente, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+    .withFaceLandmarks().withFaceDescriptors();
+  if (!caras.length) return { n: 0 };
+  if (caras.length > 1) return { n: caras.length };
+  var p = caras[0].landmarks.positions;
+  return { n: 1, giro: (p[30].x - p[0].x) / (p[16].x - p[0].x), ancho: caras[0].detection.box.width / caras[0].detection.imageWidth,
+    rostro: Array.from(caras[0].descriptor) };
+}
+
+/** Espera hasta que un cuadro cumpla la condición; devuelve null si cancelan. */
+async function esperar(mio, texto, cumple, segundos) {
+  var fin = Date.now() + segundos * 1000;
+  while (mio === turno && Date.now() < fin) {
+    var r = await leer($('video'));
+    if (mio !== turno) return null;
+    if (r.n === 1 && r.ancho > 0.2 && cumple(r)) return r;
+    $('guia').textContent = r.n > 1 ? 'Solo una persona a la vez' : r.n === 0 ? 'Pon tu cara frente a la cámara' : r.ancho <= 0.2 ? 'Acércate un poco' : texto;
+    await new Promise(function (s) { setTimeout(s, 120); });
+  }
+  if (mio !== turno) return null;
+  throw new Error('No pude leer tu rostro. Busca más luz o usa tu PIN.');
+}
+var deFrente = function (r) { return r.giro > 0.38 && r.giro < 0.62; };
+var girado = function (r) { return r.giro < 0.3 || r.giro > 0.7; };
+
+$('bRostro').onclick = async function () {
+  var mio = ++turno;
+  try {
+    await abrirCamara(mio);
+    var res;
+    for (var i = 0; i < 4 && mio === turno; i++) {
+      var r = await esperar(mio, 'Mira de frente', deFrente, 20);
+      if (!r) return;
+      $('guia').textContent = 'Un momento…';
+      res = await servidor('identificarRostro', CLAVE, r.rostro);
+      if (res.ok) break;
+    }
+    if (mio !== turno) return;
+    if (!res.ok) throw new Error('No te reconocí. Intenta con más luz o usa tu PIN.');
+    // Prueba sencilla contra fotos: una foto plana no puede girar la cabeza.
+    if (!await esperar(mio, 'Ahora gira un poco la cabeza a un lado', girado, 15)) return;
+    mostrarAcciones(res);
+  } catch (e) { if (mio === turno) fallo(e); }
+};
+
+$('bPin').onclick = function () { turno++; ver('pin'); $('iPin').focus(); };
+$('okPin').onclick = async function () {
+  var mio = turno; $('okPin').disabled = true;
+  try {
+    var res = await servidor('identificarPin', CLAVE, $('iPin').value);
+    if (mio !== turno) return;
+    if (res.ok) mostrarAcciones(res); else { $('iPin').value = ''; $('error').textContent = 'PIN incorrecto.'; }
+  } catch (e) { if (mio === turno) fallo(e); } finally { $('okPin').disabled = false; }
+};
+
+var TEXTO = { ENTRADA: 'Entrada', 'SALIDA A COMER': 'Salida a comer', 'REGRESO DE COMER': 'Regreso de comer', SALIDA: 'Salida' };
+function mostrarAcciones(res) {
+  apagarCamara(); permiso = res.permiso;
+  $('hola').textContent = 'Hola, ' + res.nombre;
+  $('botones').textContent = '';
+  res.acciones.forEach(function (a, i) {
+    var b = document.createElement('button');
+    b.textContent = TEXTO[a]; if (i === 0) b.className = 'pri';
+    b.onclick = function () { checar(a); };
+    $('botones').appendChild(b);
+  });
+  ver('acciones');
+}
+async function checar(a) {
+  var mio = turno;
+  $('botones').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  try {
+    var r = await servidor('registrar', CLAVE, permiso, a);
+    if (mio !== turno) return;
+    $('listoTxt').textContent = TEXTO[r.evento] + ' registrada a las ' + r.hora;
+    if (a === 'REGRESO DE COMER') $('listoTxt').textContent = 'Regreso registrado a las ' + r.hora;
+    $('listoSub').textContent = r.nombre;
+    ver('listo');
+  } catch (e) { if (mio === turno) fallo(e); }
+}
+$('bMis').onclick = async function () {
+  var mio = turno;
+  try {
+    var rs = await servidor('misRegistros', CLAVE, permiso);
+    if (mio !== turno) return;
+    $('lista').textContent = '';
+    rs.forEach(function (r) {
+      var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = r.cuando; b.textContent = TEXTO[r.evento] || r.evento; li.append(a, b); $('lista').appendChild(li);
+    });
+    if (!rs.length) $('lista').textContent = 'Todavía no tienes registros.';
+    ver('mis');
+  } catch (e) { if (mio === turno) fallo(e); }
+};
+
+$('bAlta').onclick = function () {
+  if (!AVISO_LISTO) { $('error').textContent = 'Falta llenar Empresa, Domicilio y Contacto de privacidad en la hoja Config.'; return; }
+  turno++; ver('alta'); $('iCodigo').focus(); };
+$('okCodigo').onclick = async function () {
+  var mio = turno, c = $('iCodigo').value.trim(); $('okCodigo').disabled = true;
+  try {
+    var r = await servidor('revisarCodigoAlta', CLAVE, c);
+    if (mio !== turno) return;
+    codigo = c; $('altaNombre').textContent = r.nombre; ver('permiso');
+  } catch (e) { if (mio === turno) $('error').textContent = e.message; } finally { $('okCodigo').disabled = false; }
+};
+$('okPermiso').onclick = async function () {
+  var pin = $('iNuevoPin').value, c = codigo;
+  if (!$('acepto').checked) { $('error').textContent = 'Marca la casilla para continuar.'; return; }
+  if (!/^\d{4}$/.test(pin)) { $('error').textContent = 'El PIN debe tener 4 números.'; return; }
+  var mio = ++turno, tomas = [];
+  try {
+    await abrirCamara(mio);
+    for (var i = 0; i < 3; i++) {
+      var r = await esperar(mio, 'Mira de frente', deFrente, 25);
+      if (!r) return;
+      tomas.push(r.rostro);
+      $('guia').textContent = 'Toma ' + (i + 1) + ' de 3. Mueve un poquito la cara';
+      await new Promise(function (s) { setTimeout(s, 1200); });
+    }
+    if (mio !== turno) return;
+    $('guia').textContent = 'Guardando…';
+    var g = await servidor('guardarAlta', CLAVE, c, tomas, pin, true);
+    if (mio !== turno) return;
+    apagarCamara();
+    $('listoTxt').textContent = 'Listo, ' + g.nombre; $('listoSub').textContent = 'Ya puedes checar con tu rostro.';
+    ver('listo');
+  } catch (e) { if (mio === turno) fallo(e); }
+};
+$('soloPin').onclick = async function () {
+  var pin = $('iNuevoPin').value, mio = turno;
+  if (!/^\d{4}$/.test(pin)) { $('error').textContent = 'El PIN debe tener 4 números.'; return; }
+  $('soloPin').disabled = true;
+  try {
+    var g = await servidor('guardarAlta', CLAVE, codigo, null, pin, false);
+    if (mio !== turno) return;
+    $('listoTxt').textContent = 'Listo, ' + g.nombre; $('listoSub').textContent = 'Ya puedes checar con tu PIN.';
+    ver('listo');
+  } catch (e) { if (mio === turno) $('error').textContent = e.message; } finally { $('soloPin').disabled = false; }
+};
+document.querySelectorAll('[data-inicio]').forEach(function (b) { b.onclick = inicio; });
+conectar();
+</script></body></html>
